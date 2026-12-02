@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BubbleMenu, EditorProvider, useCurrentEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Color } from '@tiptap/extension-color';
@@ -24,6 +24,7 @@ import { TableHeader } from '@tiptap/extension-table-header';
 import { TableRow } from '@tiptap/extension-table-row';
 import Image from '@tiptap/extension-image';
 import CarouselExtension from './CarouselExtension';
+import ImageDropExtension, { getUploadState } from './ImageDropExtension';
 import EditorToolbar, { ToolbarButton } from './EditorToolbar';
 import { promptForLink } from './editorActions';
 import { MdFormatBold, MdFormatItalic, MdFormatUnderlined, MdLink } from 'react-icons/md';
@@ -101,6 +102,40 @@ const EditorFooter = () => {
   );
 };
 
+// Avisa de las subidas y no deja guardar a medias: el artículo se guardaría sin esas imágenes
+const UploadNotice = () => {
+  const { editor } = useCurrentEditor();
+  const ref = useRef<HTMLDivElement>(null);
+  const upload = editor && getUploadState(editor.state);
+  const isUploading = Boolean(upload?.uploading);
+
+  useEffect(() => {
+    const form = ref.current?.closest('form');
+    if (!isUploading || !form) return;
+
+    const blockSubmit = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.alert('Espera a que terminen de subir las imágenes y vuelve a guardar.');
+    };
+    const warnOnLeave = (e: BeforeUnloadEvent) => e.preventDefault();
+
+    form.addEventListener('submit', blockSubmit);
+    window.addEventListener('beforeunload', warnOnLeave);
+    return () => {
+      form.removeEventListener('submit', blockSubmit);
+      window.removeEventListener('beforeunload', warnOnLeave);
+    };
+  }, [isUploading]);
+
+  return (
+    <div ref={ref} role="status">
+      {isUploading && <p className="draft-status">Subiendo imágenes… Espera para guardar.</p>}
+      {upload?.error && <p className="error">{upload.error}</p>}
+    </div>
+  );
+};
+
 const extensions = [
   StarterKit.configure({ codeBlock: false }),
   TextStyle,
@@ -140,7 +175,10 @@ const extensions = [
   Image,
   Youtube.configure({ nocookie: true, width: 640, height: 360 }),
   CarouselExtension,
-  Placeholder.configure({ placeholder: 'Empieza a escribir tu artículo…' }),
+  ImageDropExtension,
+  Placeholder.configure({
+    placeholder: 'Empieza a escribir. También puedes pegar o arrastrar imágenes…',
+  }),
   CharacterCount,
 ];
 
@@ -154,7 +192,12 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange }) => {
     <div className="rich-text-editor">
       <EditorProvider
         slotBefore={<MenuBar />}
-        slotAfter={<EditorFooter />}
+        slotAfter={
+          <>
+            <UploadNotice />
+            <EditorFooter />
+          </>
+        }
         extensions={extensions}
         content={value}
         onUpdate={({ editor }) => onChange(editor.getHTML())}

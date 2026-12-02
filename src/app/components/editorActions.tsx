@@ -27,7 +27,6 @@ import {
   MdSuperscript,
   MdTableChart,
   MdUndo,
-  MdViewCarousel,
 } from 'react-icons/md';
 
 const DEFAULT_HIGHLIGHT = '#fff59d';
@@ -211,18 +210,6 @@ const editImageAlt = (editor: Editor) => {
   }
 };
 
-const addCarousel = (editor: Editor) => {
-  const urls = window.prompt('URLs de las imágenes separadas por comas:');
-  if (urls) {
-    editor.commands.insertCarousel({
-      images: urls
-        .split(',')
-        .map((url) => url.trim())
-        .filter(Boolean),
-    });
-  }
-};
-
 const addYoutubeVideo = (editor: Editor) => {
   const url = window.prompt('URL del vídeo de YouTube:');
   if (url) {
@@ -237,7 +224,6 @@ export const EMBED_ACTIONS: ToolbarAction[] = [
     run: editImageAlt,
     isDisabled: (e) => !e.isActive('image'),
   },
-  { title: 'Insertar carrusel de imágenes', content: <MdViewCarousel />, run: addCarousel },
   { title: 'Insertar vídeo de YouTube', content: <MdOndemandVideo />, run: addYoutubeVideo },
   {
     title: 'Insertar tabla 3×3',

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import type { Editor } from '@tiptap/react';
 import type { Level } from '@tiptap/extension-heading';
-import { MdFormatColorText, MdImage } from 'react-icons/md';
+import { MdFormatColorText, MdImage, MdViewCarousel } from 'react-icons/md';
 import {
   ALIGN_ACTIONS,
   BLOCK_ACTIONS,
@@ -17,6 +17,7 @@ import {
   type ToolbarAction,
 } from './editorActions';
 import MediaPickerModal from './MediaPickerModal';
+import CarouselPickerModal from './CarouselPickerModal';
 
 const HEADING_LEVELS: Level[] = [1, 2, 3, 4, 5, 6];
 
@@ -114,6 +115,7 @@ const TextColorPicker = ({ editor }: { editor: Editor }) => (
 
 const EditorToolbar = ({ editor }: { editor: Editor }) => {
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
+  const [isCarouselPickerOpen, setIsCarouselPickerOpen] = useState(false);
 
   const handleImageSelect = (url: string) => {
     const alt = window.prompt('Texto alternativo de la imagen (accesibilidad/SEO):', '') ?? '';
@@ -149,6 +151,12 @@ const EditorToolbar = ({ editor }: { editor: Editor }) => {
         >
           <MdImage />
         </ToolbarButton>
+        <ToolbarButton
+          title="Insertar carrusel de imágenes"
+          onClick={() => setIsCarouselPickerOpen(true)}
+        >
+          <MdViewCarousel />
+        </ToolbarButton>
         <ActionGroup editor={editor} actions={EMBED_ACTIONS} />
       </div>
 
@@ -164,6 +172,12 @@ const EditorToolbar = ({ editor }: { editor: Editor }) => {
         onClose={() => setIsMediaPickerOpen(false)}
         onSelectImage={handleImageSelect}
       />
+      {isCarouselPickerOpen && (
+        <CarouselPickerModal
+          onClose={() => setIsCarouselPickerOpen(false)}
+          onConfirm={(images) => editor.chain().focus().insertCarousel({ images }).run()}
+        />
+      )}
     </div>
   );
 };

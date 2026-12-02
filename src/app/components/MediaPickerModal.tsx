@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Image } from '@/interfaces/Image';
 import { listImages } from '@/utils/api';
 import { FaSpinner, FaImage, FaTimes } from 'react-icons/fa';
@@ -10,9 +11,21 @@ interface MediaPickerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectImage: (url: string) => void;
+  onUploaded?: (urls: string[]) => void;
+  title?: string;
+  selected?: string[];
+  footer?: React.ReactNode;
 }
 
-export function MediaPickerModal({ isOpen, onClose, onSelectImage }: MediaPickerModalProps) {
+export function MediaPickerModal({
+  isOpen,
+  onClose,
+  onSelectImage,
+  onUploaded,
+  title = 'Mediateca',
+  selected = [],
+  footer,
+}: MediaPickerModalProps) {
   const [images, setImages] = useState<Image[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -38,17 +51,19 @@ export function MediaPickerModal({ isOpen, onClose, onSelectImage }: MediaPicker
     }
   }, [isOpen]);
 
-  const handleUploadSuccess = () => {
+  const handleUploadSuccess = (urls: string[]) => {
+    onUploaded?.(urls);
     loadImages();
   };
 
   if (!isOpen) return null;
 
-  return (
-    <dialog ref={dialogRef} className="media-picker-dialog">
+  // Fuera del <form> del artículo y del área editable, para no interferir con ellos
+  return createPortal(
+    <dialog ref={dialogRef} className="media-picker-dialog" onClose={onClose}>
       <div className="media-picker-header">
-        <h2>Mediateca</h2>
-        <button onClick={onClose} className="media-picker-close" title="Cerrar">
+        <h2>{title}</h2>
+        <button type="button" onClick={onClose} className="media-picker-close" title="Cerrar">
           <FaTimes />
         </button>
       </div>
@@ -72,9 +87,9 @@ export function MediaPickerModal({ isOpen, onClose, onSelectImage }: MediaPicker
             {images.map((img) => (
               <div
                 key={img.name}
-                className="media-picker-item"
+                className={`media-picker-item ${selected.includes(img.url) ? 'selected' : ''}`}
                 onClick={() => onSelectImage(img.url)}
-                title="Click para insertar"
+                title="Clic para elegir"
               >
                 <img src={img.url} alt={img.name} />
               </div>
@@ -82,7 +97,9 @@ export function MediaPickerModal({ isOpen, onClose, onSelectImage }: MediaPicker
           </div>
         )}
       </div>
-    </dialog>
+      {footer}
+    </dialog>,
+    document.body,
   );
 }
 
