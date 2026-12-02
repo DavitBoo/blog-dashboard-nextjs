@@ -96,6 +96,12 @@ const DashboardSidebar = () => {
       exact: true,
     },
     {
+      href: '/dashboard/ahora',
+      label: 'Ahora',
+      icon: '⏱️',
+      exact: true,
+    },
+    {
       label: 'Vida',
       icon: '🏝️',
       children: [

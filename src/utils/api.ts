@@ -12,7 +12,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 // El login expira a la hora (ver JWT_SECRET/expiresIn en userController del backend).
 // Pasado ese tiempo, cualquier petición autenticada devuelve 401 "Unauthorized" sin más
 // detalle — sin esto, cada función lo convertía en un "Failed to X" que no explica nada.
-const assertOk = async (response: Response, fallback: string) => {
+export const assertOk = async (response: Response, fallback: string) => {
   if (response.ok) return;
   if (response.status === 401) {
     throw new Error('Tu sesión ha caducado. Cierra sesión y vuelve a iniciar sesión.');
