@@ -210,7 +210,7 @@ const editImageAlt = (editor: Editor) => {
   }
 };
 
-const addYoutubeVideo = (editor: Editor) => {
+export const addYoutubeVideo = (editor: Editor) => {
   const url = window.prompt('URL del vídeo de YouTube:');
   if (url) {
     editor.commands.setYoutubeVideo({ src: url.trim() });

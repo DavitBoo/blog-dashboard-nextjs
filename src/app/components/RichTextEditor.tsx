@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { BubbleMenu, EditorProvider, useCurrentEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Color } from '@tiptap/extension-color';
@@ -25,7 +25,10 @@ import { TableRow } from '@tiptap/extension-table-row';
 import Image from '@tiptap/extension-image';
 import CarouselExtension from './CarouselExtension';
 import ImageDropExtension, { getUploadState } from './ImageDropExtension';
+import EditorPickers, { type EditorPicker } from './EditorPickers';
 import EditorToolbar, { ToolbarButton } from './EditorToolbar';
+import { createSlashBridge, createSlashExtension, type SlashBridge } from './SlashExtension';
+import SlashMenu from './SlashMenu';
 import { promptForLink } from './editorActions';
 import { MdFormatBold, MdFormatItalic, MdFormatUnderlined, MdLink } from 'react-icons/md';
 
@@ -34,10 +37,18 @@ const lowlight = createLowlight(common);
 // Palabras por minuto para estimar el tiempo de lectura
 const WORDS_PER_MINUTE = 200;
 
-const MenuBar = () => {
+const EditorControls = ({ bridge }: { bridge: SlashBridge }) => {
   const { editor } = useCurrentEditor();
+  const [picker, setPicker] = useState<EditorPicker | null>(null);
   if (!editor) return null;
-  return <EditorToolbar editor={editor} />;
+
+  return (
+    <>
+      <EditorToolbar editor={editor} openPicker={setPicker} />
+      <SlashMenu editor={editor} bridge={bridge} openPicker={setPicker} />
+      <EditorPickers editor={editor} picker={picker} onClose={() => setPicker(null)} />
+    </>
+  );
 };
 
 // Menú flotante sobre el texto seleccionado con los formatos más usados
@@ -177,7 +188,7 @@ const extensions = [
   CarouselExtension,
   ImageDropExtension,
   Placeholder.configure({
-    placeholder: 'Empieza a escribir. También puedes pegar o arrastrar imágenes…',
+    placeholder: 'Escribe, pulsa / para insertar bloques, o pega y arrastra imágenes…',
   }),
   CharacterCount,
 ];
@@ -188,17 +199,23 @@ type RichTextEditorProps = {
 };
 
 const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange }) => {
+  // Cada editor tiene su propio menú "/"
+  const [slash] = useState(() => {
+    const bridge = createSlashBridge();
+    return { bridge, extensions: [...extensions, createSlashExtension(bridge)] };
+  });
+
   return (
     <div className="rich-text-editor">
       <EditorProvider
-        slotBefore={<MenuBar />}
+        slotBefore={<EditorControls bridge={slash.bridge} />}
         slotAfter={
           <>
             <UploadNotice />
             <EditorFooter />
           </>
         }
-        extensions={extensions}
+        extensions={slash.extensions}
         content={value}
         onUpdate={({ editor }) => onChange(editor.getHTML())}
       >

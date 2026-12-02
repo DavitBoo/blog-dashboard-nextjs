@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import type { Editor } from '@tiptap/react';
 import type { Level } from '@tiptap/extension-heading';
 import { MdFormatColorText, MdImage, MdViewCarousel } from 'react-icons/md';
@@ -16,8 +16,7 @@ import {
   TABLE_ACTIONS,
   type ToolbarAction,
 } from './editorActions';
-import MediaPickerModal from './MediaPickerModal';
-import CarouselPickerModal from './CarouselPickerModal';
+import type { EditorPicker } from './EditorPickers';
 
 const HEADING_LEVELS: Level[] = [1, 2, 3, 4, 5, 6];
 
@@ -113,16 +112,9 @@ const TextColorPicker = ({ editor }: { editor: Editor }) => (
   </label>
 );
 
-const EditorToolbar = ({ editor }: { editor: Editor }) => {
-  const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
-  const [isCarouselPickerOpen, setIsCarouselPickerOpen] = useState(false);
+type EditorToolbarProps = { editor: Editor; openPicker: (picker: EditorPicker) => void };
 
-  const handleImageSelect = (url: string) => {
-    const alt = window.prompt('Texto alternativo de la imagen (accesibilidad/SEO):', '') ?? '';
-    editor.chain().focus().setImage({ src: url, alt }).run();
-    setIsMediaPickerOpen(false);
-  };
-
+const EditorToolbar = ({ editor, openPicker }: EditorToolbarProps) => {
   return (
     <div className="toolbar">
       <div className="toolbar-row" role="toolbar" aria-label="Formato del texto">
@@ -145,16 +137,10 @@ const EditorToolbar = ({ editor }: { editor: Editor }) => {
         <Divider />
         <ActionGroup editor={editor} actions={BLOCK_ACTIONS} />
         <Divider />
-        <ToolbarButton
-          title="Insertar imagen de la mediateca"
-          onClick={() => setIsMediaPickerOpen(true)}
-        >
+        <ToolbarButton title="Insertar imagen de la mediateca" onClick={() => openPicker('image')}>
           <MdImage />
         </ToolbarButton>
-        <ToolbarButton
-          title="Insertar carrusel de imágenes"
-          onClick={() => setIsCarouselPickerOpen(true)}
-        >
+        <ToolbarButton title="Insertar carrusel de imágenes" onClick={() => openPicker('carousel')}>
           <MdViewCarousel />
         </ToolbarButton>
         <ActionGroup editor={editor} actions={EMBED_ACTIONS} />
@@ -165,18 +151,6 @@ const EditorToolbar = ({ editor }: { editor: Editor }) => {
           <span className="toolbar-label">Tabla:</span>
           <ActionGroup editor={editor} actions={TABLE_ACTIONS} />
         </div>
-      )}
-
-      <MediaPickerModal
-        isOpen={isMediaPickerOpen}
-        onClose={() => setIsMediaPickerOpen(false)}
-        onSelectImage={handleImageSelect}
-      />
-      {isCarouselPickerOpen && (
-        <CarouselPickerModal
-          onClose={() => setIsCarouselPickerOpen(false)}
-          onConfirm={(images) => editor.chain().focus().insertCarousel({ images }).run()}
-        />
       )}
     </div>
   );
