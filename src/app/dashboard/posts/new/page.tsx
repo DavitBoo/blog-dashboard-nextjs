@@ -9,9 +9,19 @@ const RichTextEditor = dynamic(() => import('../../../components/RichTextEditor'
   loading: () => <p>Loading editor...</p>,
 });
 import BackButton from '../../../components/BackButton';
+import { DraftRestored, DraftStatusText } from '../../../components/DraftNotice';
+import { usePostDraft, type PostDraftValues } from '@/hooks/usePostDraft';
 import DisplayLabelsAdd from './DisplayLabelsAdd/DisplayLabelsAdd';
 
 import { ILabel } from '../../../../interfaces/Label';
+
+const EMPTY_POST: PostDraftValues = {
+  title: '',
+  content: '',
+  metaTitle: '',
+  metaDescription: '',
+  labels: [],
+};
 
 const NewPost = () => {
   const [title, setTitle] = useState('');
@@ -24,6 +34,26 @@ const NewPost = () => {
   const [labelList, setLabelList] = useState<ILabel[]>([]);
   const [selectedLabels, setSelectedLabels] = useState<string[]>([]);
   const [isPublished, setIsPublished] = useState(false);
+  const [coverKey, setCoverKey] = useState(0);
+  // El editor solo lee su contenido al montarse: cambiar la clave lo vuelve a montar
+  const [editorKey, setEditorKey] = useState(0);
+
+  const applyValues = (values: PostDraftValues) => {
+    setTitle(values.title);
+    setContent(values.content);
+    setMetaTitle(values.metaTitle);
+    setMetaDescription(values.metaDescription);
+    setSelectedLabels(values.labels);
+    setEditorKey((key) => key + 1);
+  };
+
+  const draft = usePostDraft({
+    id: 'new',
+    values: { title, content, metaTitle, metaDescription, labels: selectedLabels },
+    baseline: EMPTY_POST,
+    version: null,
+    onRestore: applyValues,
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -50,11 +80,10 @@ const NewPost = () => {
         isPublished,
         cover,
       });
-      setTitle('');
-      setContent('');
-      setSelectedLabels([]);
+      applyValues(EMPTY_POST);
       setIsPublished(false);
       setCover(null);
+      setCoverKey((key) => key + 1);
       setError('');
       setSuccess(true);
     } catch (err) {
@@ -76,6 +105,7 @@ const NewPost = () => {
         <header className="add-article-header">
           <h1 className="add-article-heading">Añadir artículo</h1>
         </header>
+        <DraftRestored status={draft.status} onDiscard={() => applyValues(EMPTY_POST)} />
         <div className="labels-container">
           <DisplayLabelsAdd
             labelList={labelList}
@@ -86,6 +116,7 @@ const NewPost = () => {
         <div className="form-field">
           <h2>Imagen destacada</h2>
           <input
+            key={coverKey}
             type="file"
             accept="image/*"
             onChange={(e) => {
@@ -101,7 +132,7 @@ const NewPost = () => {
         </div>
         <div className="form-field">
           <h2>Contentenido</h2>
-          <RichTextEditor value={content} onChange={setContent} />
+          <RichTextEditor key={editorKey} value={content} onChange={setContent} />
         </div>
         <div className="form-field">
           <h2>Meta título (SEO)</h2>
@@ -118,11 +149,13 @@ const NewPost = () => {
               type="checkbox"
               id="publishArticle"
               name="publishArticle"
+              checked={isPublished}
               onChange={handleIsPublishedCheckboxChange}
             />
             <label htmlFor="publishArticle">Publicar artículo</label>
           </div>
         </div>
+        <DraftStatusText status={draft.status} />
         <button type="submit" className="button">
           Create Post
         </button>

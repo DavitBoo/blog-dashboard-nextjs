@@ -11,9 +11,21 @@ const RichTextEditor = dynamic(() => import('../../../../components/RichTextEdit
   loading: () => <p>Loading editor...</p>,
 });
 import BackButton from '../../../../components/BackButton';
+import { DraftRestored, DraftStatusText } from '../../../../components/DraftNotice';
+import { usePostDraft, type PostDraftValues } from '@/hooks/usePostDraft';
 import DisplayLabelsAdd from '../../new/DisplayLabelsAdd/DisplayLabelsAdd';
 
 import { ILabel } from '../../../../../interfaces/Label';
+
+const toDraftValues = (
+  post: Omit<ExportablePost, 'labels'> & { labels: ILabel[] },
+): PostDraftValues => ({
+  title: post.title,
+  content: post.content,
+  metaTitle: post.metaTitle ?? '',
+  metaDescription: post.metaDescription ?? '',
+  labels: post.labels.map((label) => label.id.toString()),
+});
 
 const EditPost = () => {
   const params = useParams();
@@ -33,6 +45,26 @@ const EditPost = () => {
   const [isPublished, setIsPublished] = useState(false);
   const [loading, setLoading] = useState(true);
   const [savedPost, setSavedPost] = useState<ExportablePost | null>(null);
+  const [baseline, setBaseline] = useState<PostDraftValues | null>(null);
+  // El editor solo lee su contenido al montarse: cambiar la clave lo vuelve a montar
+  const [editorKey, setEditorKey] = useState(0);
+
+  const applyValues = (values: PostDraftValues) => {
+    setTitle(values.title);
+    setContent(values.content);
+    setMetaTitle(values.metaTitle);
+    setMetaDescription(values.metaDescription);
+    setSelectedLabels(values.labels);
+    setEditorKey((key) => key + 1);
+  };
+
+  const draft = usePostDraft({
+    id: String(postId),
+    values: { title, content, metaTitle, metaDescription, labels: selectedLabels },
+    baseline,
+    version: savedPost?.updatedAt ?? null,
+    onRestore: applyValues,
+  });
 
   useEffect(() => {
     const fetchData = async () => {
@@ -43,11 +75,9 @@ const EditPost = () => {
         setLabelList(labels);
         if (post) {
           setSavedPost(post);
-          setTitle(post.title);
-          setContent(post.content);
-          setMetaTitle(post.metaTitle);
-          setMetaDescription(post.metaDescription);
-          setSelectedLabels(post.labels.map((label: ILabel) => label.id.toString()));
+          const values = toDraftValues(post);
+          setBaseline(values);
+          applyValues(values);
           setIsPublished(post.published);
           setCurrentCoverUrl(post.coverUrl ?? null);
         }
@@ -93,7 +123,11 @@ const EditPost = () => {
       if (!postId || typeof postId !== 'string') {
         throw new Error('Invalid post ID');
       }
-      setSavedPost(await editPost(postData, postId));
+      const updated = await editPost(postData, postId);
+      setSavedPost(updated);
+      // Lo enviado, no lo que haya ahora: lo escrito mientras se guardaba sigue pendiente
+      setBaseline({ title, content, metaTitle, metaDescription, labels: selectedLabels });
+      draft.markSaved(updated.updatedAt);
       setSuccess(true);
     } catch (err) {
       console.error(err);
@@ -129,6 +163,7 @@ const EditPost = () => {
         <header className="add-article-header">
           <h1 className="add-article-heading">Editar artículo</h1>
         </header>
+        <DraftRestored status={draft.status} onDiscard={() => baseline && applyValues(baseline)} />
         <div className="labels-container">
           <DisplayLabelsAdd
             labelList={labelList}
@@ -172,7 +207,7 @@ const EditPost = () => {
           {loading ? (
             <p>Cargando contenido...</p>
           ) : (
-            <RichTextEditor value={content} onChange={setContent} />
+            <RichTextEditor key={editorKey} value={content} onChange={setContent} />
           )}
         </div>
         <div className="form-field">
@@ -196,6 +231,7 @@ const EditPost = () => {
             <label htmlFor="publishArticle">Publicar artículo</label>
           </div>
         </div>
+        <DraftStatusText status={draft.status} />
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
           <button type="submit" className="button">
             Update Post
